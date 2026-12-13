@@ -1,0 +1,13 @@
+[3] https://github.com/comfyanonymous/ComfyUI 301 https://github.com/Comfy-Org/ComfyUI
+[3] https://download.pytorch.org/whl/cu121 200
+[3] https://download.pytorch.org/whl/cu118 200
+[3] https://download.pytorch.org/whl/cu117 200
+[7] https://github.com/ltdrdata/ComfyUI-Manager.git 301 https://github.com/ltdrdata/ComfyUI-Manager
+[8, 9, 10, 11, 12] https://github.com/portu-sim/comfyui_bmab 200
+[8, 9, 10, 11, 12] https://github.com/Fannovel16/comfyui_controlnet_aux.git 301 https://github.com/Fannovel16/comfyui_controlnet_aux
+[8, 9, 10, 11, 12] https://github.com/cubiq/ComfyUI_IPAdapter_plus.git 301 https://github.com/cubiq/ComfyUI_IPAdapter_plus
+[8] https://huggingface.co/h94/IP-Adapter/resolve/main/models/image_encoder/model.safetensors 302
+[8] https://huggingface.co/h94/IP-Adapter/resolve/main/sdxl_models/image_encoder/model.safetensors 302
+[8] https://huggingface.co/Kwai-Kolors/Kolors-IP-Adapter-Plus/resolve/main/image_encoder/pytorch_model.bin 302
+[14] https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb 302
+[16] https://ipv4.icanhazip.com 200
