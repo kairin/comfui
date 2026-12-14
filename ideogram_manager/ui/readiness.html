@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ideogram · Local preparation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#16293e;font:15px/1.5 system-ui,sans-serif}
+main{margin:auto;max-width:1060px;padding:5vh 4vw}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #ccd5dd;padding-bottom:18px;margin-bottom:24px}
+h1{font-size:28px;letter-spacing:-1px;margin:4px 0}h2{font-size:17px;margin:0 0 16px}small,dt{color:#536880}
+b{font:600 12px system-ui;letter-spacing:1.5px;color:#156b65}section,aside{background:white;border:1px solid #d5dee5;border-radius:12px;padding:22px}
+input,select,button{font:inherit;border:1px solid #bfccd7;padding:9px 12px;border-radius:7px;color:inherit;background:white;max-width:100%}
+button{cursor:pointer;font-weight:600}button.primary{background:#146a61;color:white;border-color:#146a61}
+button:disabled{opacity:.45;cursor:default}label{display:grid;gap:4px;margin-bottom:14px}#panes{display:grid;grid-template-columns:280px 1fr;gap:18px}
+aside button,aside input,aside select{width:100%}dd{margin:0 0 14px;overflow-wrap:anywhere}
+li{padding:5px 0}#notice{color:#91471d}#badge{background:#e2eeec;border-radius:6px;padding:6px 11px}
+@media(max-width:720px){#panes{grid-template-columns:1fr}}
+</style>
+<main>
+<header><div><b>IDEOGRAM / WORKBENCH</b><h1>Local preparation</h1><small>Review the notebook and check files before launch.</small></div>
+<span id="badge">Paid execution disabled</span></header>
+<p id="notice" role="alert"></p>
+<section id="login"><h2>Connect to the local manager</h2>
+<form><label>Manager token<input id="token" type="password" required autocomplete="off"></label><button class="primary">Connect</button></form></section>
+<div id="dashboard" hidden><div id="panes">
+<aside><h2>New run</h2><label>Input set<select id="input"></select></label>
+<label>Seed<input id="seed" type="number" value="42" min="0"></label>
+<label>Variants<input id="variants" type="number" min="1" value="1"></label>
+<label>Lookahead (1–8)<input id="ahead" type="number" value="3" min="1" max="8"></label>
+<button class="primary" id="create">Create run</button><hr style="margin:24px 0;border:0;border-top:1px solid #dde5eb">
+<label>Run history<select id="history"></select></label></aside>
+<section><h2 id="title">Create or select a run</h2>
+<div id="details" hidden><div class="row"><button id="validate">Validate</button><button id="dry_run">Dry run</button><button id="prepare" class="primary">Prepare</button></div>
+<p><small id="hint"></small></p><dl id="facts"></dl><h2>Recent activity</h2><ol id="events"></ol></div>
+</section></div></div></main>
+<script>
+const el=id=>document.getElementById(id), modes=['validate','dry_run','prepare']
+let auth='',session,current,revision,requesting=false
+async function api(path,body){
+ const headers={Authorization:'Bearer '+auth}
+ if(body)Object.assign(headers,{'Content-Type':'application/json','X-CSRF-Token':session.csrf,'Idempotency-Key':crypto.randomUUID()})
+ const r=await fetch('/v1/'+path,{method:body?'POST':'GET',headers,body:JSON.stringify(body)})
+ const data=await r.json()
+ if(!r.ok)throw Error(data.message+' · '+data.next_action)
+ return data
+}
+async function action(fn){
+ if(requesting)return
+ requesting=true;el('notice').textContent=''
+ try{await fn()}catch(e){el('notice').textContent=e.message}finally{requesting=false}
+}
+function fact(name,value){
+ const term=document.createElement('dt'),detail=document.createElement('dd')
+ term.textContent=name;detail.textContent=value;el('facts').append(term,detail)
+}
+async function refresh(){
+ const id=el('history').value
+ if(!id)return
+ const run=await api('runs/'+id), log=await api('runs/'+id+'/events')
+ if(el('history').value!==id)return
+ current=id;revision=run.revision
+ const profile=run.profile,op=run.operations.at(-1),result=op?.result||{},active=['queued','running','interrupted'].includes(op?.state)
+ el('title').textContent=profile.input_set+' · '+run.state
+ el('details').hidden=false
+ const allowed=session.prepared_inputs.includes(profile.input_set)
+ for(const mode of modes)el(mode).disabled=active||(mode==='prepare'&&!allowed)
+ el('hint').textContent=allowed?'Prepare runs a local proof and stages files to the registered Drive folder.':'Fixture rehearsal only. Register a private input set to enable Prepare.'
+ el('facts').replaceChildren()
+ fact('Settings',profile.workflow+' · Seed '+profile.seed+' · '+profile.variants+' variants · Lookahead '+profile.lookahead)
+ fact('Current step',log.events.at(-1)?.chapter|| (active?'Waiting for worker':'No activity'))
+ fact('Pending checks',result.pending_checks?.join(', ')||'—')
+ fact('Planned downloads',result.planned_downloads?.map(f=>f.name+' ('+f.size+' bytes)').join(', ')||'—')
+ if(run.state==='hold'&&result.action)fact('Next step',result.action)
+ if(run.state==='stale')fact('Next step','Inventory evidence changed or is missing. Prepare the run again before using these results.')
+ if(result.proof)fact(run.state==='stale'?'Previous local proof':'Local proof',result.proof.state+' · '+result.proof.device)
+ if(op?.state==='failed')fact('Next step','Inspect the last chapter and private run evidence. Correct the cause before retrying.')
+ el('events').replaceChildren(...log.events.slice(-8).reverse().map(e=>{
+  const li=document.createElement('li');li.textContent=[e.chapter,e.cell,e.state,(e.elapsed_ms/1000).toFixed(1)+'s'].filter(Boolean).join(' · ');return li}))
+}
+async function historyList(){
+ const data=await api('runs')
+ el('history').replaceChildren(...data.runs.map(r=>new Option(r.run_id.slice(0,12)+' · v'+r.revision,r.run_id)))
+ await refresh()
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();action(async()=>{
+ auth=el('token').value;el('token').value='';session=await api('session')
+ el('input').replaceChildren(...session.inputs.map(x=>new Option(x,x)))
+ el('login').hidden=true;el('dashboard').hidden=false; await historyList()
+})}
+el('create').onclick=()=>action(async()=>{
+ await api('runs',{profile:'local',workflow:'ideogram-person-transfer',input_set:el('input').value,devices:['local'],seed:+el('seed').value,variants:+el('variants').value,lookahead:+el('ahead').value,keep_alive:false})
+ await historyList()
+})
+el('history').onchange=()=>action(refresh)
+for(const mode of modes)el(mode).onclick=()=>action(async()=>{
+ if(current!==el('history').value)return
+ await api('runs/'+current+'/actions',{mode,expected_revision:revision});await refresh()
+})
+setInterval(()=>{if(current&&!requesting&&!document.hidden)refresh().catch(e=>el('notice').textContent=e.message)},2500)
+</script></html>
