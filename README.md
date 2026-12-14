@@ -1,6 +1,6 @@
-# comfui
-### Google Colab notebook for running ComfyUI
-comfui cos i'm too lazy to type ComfyUI.
+# Google Colab learning notebooks
+
+The [local notebook archive](archive/local-2026-12-14/) collects experiments and earlier versions. Saved outputs and runtime metadata have been removed. The suffix distinguishes versions with different content. Review cells and supply your own Drive paths before running them. These copies have not been execution-tested.
 
 ## Colab setup reference
 

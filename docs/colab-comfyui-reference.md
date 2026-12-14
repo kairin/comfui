@@ -39,7 +39,7 @@ Local CPU checks exercised a Jupyter kernel, a simulated Drive tree, a real Comf
 
 ## What the original notebook did
 
-The last [notebook edit](https://github.com/kairin/comfui/blob/76daace05cfc48d625763b8dd8038d632b982101/notebooks/comfyui_colab.ipynb) was on 19 October 2024. The May 2025 repository changes did not update the notebook. Its 18 cells have no saved execution outputs. The code shows the intended workflow, without proving a successful run.
+The last [notebook edit](https://github.com/kairin/000-111-google-colab/blob/76daace05cfc48d625763b8dd8038d632b982101/notebooks/comfyui_colab.ipynb) was on 19 October 2024. The May 2025 repository changes did not update the notebook. Its 18 cells have no saved execution outputs. The code shows the intended workflow, without proving a successful run.
 
 - The setup defaults to mounting Drive and updating a checkout in MyDrive/ComfyUI. Reuse the Drive-first controls. Use local storage for the active environment and check a specific commit instead of pulling a moving branch.
 - The model catalog consists of commented examples. It does not fetch checkpoints by default. Replace manual uncommenting with a manifest and explicit download status.
